@@ -15,30 +15,33 @@
     <div class="container">
         <header class="header">
             <h1>🌟 Deep Connection Cards</h1>
-            <p>Get to know each other on a deeper level</p>
+            <p data-i18n="subtitle">Get to know each other on a deeper level</p>
+            <button class="lang-btn" onclick="toggleLanguage()">
+                <span aria-hidden="true">🌐</span> <span id="langLabel" lang="de" data-i18n="switchTo">Deutsch</span>
+            </button>
         </header>
 
         <main class="game-area" role="main">
             <div class="instructions" role="note">
-                <strong>How to play:</strong> Pick a level, draw a card, and both answer honestly. Take turns picking cards. The deeper you go, the more you'll connect! 💜
+                <strong data-i18n="howToTitle">How to play:</strong> <span data-i18n="howTo">Pick a level, draw a card, and both answer honestly. Take turns picking cards. The deeper you go, the more you'll connect! 💜</span>
             </div>
 
-            <nav class="level-selector" aria-label="Difficulty level">
-                <button class="level-btn level-1-btn active" onclick="selectLevel(1)" aria-pressed="true" aria-label="Level 1: Warm-Up">
-                    ☀️ Warm-Up
+            <nav class="level-selector" aria-label="Difficulty level" data-i18n-aria="levelsAria">
+                <button class="level-btn level-1-btn active" onclick="selectLevel(1)" aria-pressed="true">
+                    ☀️ <span data-i18n="level1">Warm-Up</span>
                 </button>
-                <button class="level-btn level-2-btn" onclick="selectLevel(2)" aria-pressed="false" aria-label="Level 2: Getting Real">
-                    💭 Getting Real
+                <button class="level-btn level-2-btn" onclick="selectLevel(2)" aria-pressed="false">
+                    💭 <span data-i18n="level2">Getting Real</span>
                 </button>
-                <button class="level-btn level-3-btn" onclick="selectLevel(3)" aria-pressed="false" aria-label="Level 3: Deep Dive">
-                    💫 Deep Dive
+                <button class="level-btn level-3-btn" onclick="selectLevel(3)" aria-pressed="false">
+                    💫 <span data-i18n="level3">Deep Dive</span>
                 </button>
-                <button class="level-btn level-4-btn" onclick="selectLevel(4)" aria-pressed="false" aria-label="Level 4: Soul Level">
-                    🌊 Soul Level
+                <button class="level-btn level-4-btn" onclick="selectLevel(4)" aria-pressed="false">
+                    🌊 <span data-i18n="level4">Soul Level</span>
                 </button>
             </nav>
 
-            <div class="card-container" role="region" aria-label="Current card">
+            <div class="card-container" role="region" aria-label="Current card" data-i18n-aria="cardAria">
                 <div class="card level-1" id="questionCard">
                     <div class="card-level" id="cardLevel">Level 1: Warm-Up</div>
                     <div class="card-question" id="cardQuestion" aria-live="polite" aria-atomic="true">
@@ -48,27 +51,28 @@
             </div>
 
             <div class="controls">
-                <button class="btn btn-primary" onclick="drawCard()" aria-label="Draw a new card">
-                    🎴 Draw Card
+                <button class="btn btn-primary" onclick="drawCard()">
+                    🎴 <span data-i18n="draw">Draw Card</span>
                 </button>
-                <button class="btn btn-primary btn-sound" onclick="toggleSound()" id="soundBtn" aria-label="Toggle sound" aria-pressed="true">
+                <button class="btn btn-primary btn-sound" onclick="toggleSound()" id="soundBtn" aria-label="Toggle sound" data-i18n-aria="soundAria" aria-pressed="true">
                     🔊
                 </button>
             </div>
 
-            <div class="stats" role="status" aria-label="Game statistics">
+            <div class="stats" role="status" aria-label="Game statistics" data-i18n-aria="statsAria">
                 <div class="stat-item">
                     <div class="stat-number" id="cardsDrawn">0</div>
-                    <div class="stat-label">Cards Drawn</div>
+                    <div class="stat-label" data-i18n="cardsDrawn">Cards Drawn</div>
                 </div>
                 <div class="stat-item">
                     <div class="stat-number" id="currentLevel">1</div>
-                    <div class="stat-label">Current Level</div>
+                    <div class="stat-label" data-i18n="currentLevel">Current Level</div>
                 </div>
             </div>
         </main>
     </div>
 
+    <script src="questions.js" defer></script>
     <script src="script.js" defer></script>
 </body>
 </html>
