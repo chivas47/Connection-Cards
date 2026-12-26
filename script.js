@@ -105,14 +105,22 @@
             }
         }
 
+        // Only call from a user gesture: browsers refuse to start audio otherwise.
         function playSound(type) {
             if (!soundEnabled) return;
 
             const ctx = getAudioContext();
             if (!ctx) return;
 
-            if (ctx.state === 'suspended') ctx.resume();
+            if (ctx.state === 'running') {
+                playTone(ctx, type);
+            } else {
+                // New, suspended, or interrupted (iOS, after a call or screen lock)
+                ctx.resume().then(() => playTone(ctx, type)).catch(() => { /* stay silent */ });
+            }
+        }
 
+        function playTone(ctx, type) {
             const oscillator = ctx.createOscillator();
             const gainNode = ctx.createGain();
 
@@ -136,10 +144,17 @@
             }
         }
 
+        // Adds particles in one DOM update; each removes itself when its animation ends.
+        function addParticles(particles) {
+            particles.forEach(el => el.addEventListener('animationend', () => el.remove(), { once: true }));
+            document.body.append(...particles);
+        }
+
         function createSparkles(element) {
             const rect = element.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
+            const particles = [];
 
             for (let i = 0; i < 8; i++) {
                 const sparkle = document.createElement('div');
@@ -154,13 +169,14 @@
                 sparkle.style.top = y + 'px';
                 sparkle.style.position = 'fixed';
 
-                document.body.appendChild(sparkle);
-                setTimeout(() => sparkle.remove(), 1000);
+                particles.push(sparkle);
             }
+            addParticles(particles);
         }
 
         function createConfetti() {
             const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#00f2fe'];
+            const particles = [];
 
             for (let i = 0; i < 20; i++) {
                 const confetti = document.createElement('div');
@@ -171,9 +187,9 @@
                 confetti.style.animation = `confettiFall ${2 + Math.random() * 2}s linear forwards`;
                 confetti.style.animationDelay = Math.random() * 0.3 + 's';
 
-                document.body.appendChild(confetti);
-                setTimeout(() => confetti.remove(), 4000);
+                particles.push(confetti);
             }
+            addParticles(particles);
         }
 
         function selectLevel(level) {
@@ -198,50 +214,73 @@
             }
         }
 
-        function drawCard() {
-            const availableQuestions = questions[currentLevel].filter(
-                (q, index) => !usedQuestions[currentLevel].includes(index)
-            );
-
-            if (availableQuestions.length === 0) {
-                usedQuestions[currentLevel] = [];
-                return drawCard();
-            }
-
-            const randomIndex = Math.floor(Math.random() * availableQuestions.length);
-            const question = availableQuestions[randomIndex];
-            const originalIndex = questions[currentLevel].indexOf(question);
-
-            usedQuestions[currentLevel].push(originalIndex);
-            cardsDrawn++;
-
-            const card = document.getElementById('questionCard');
+        // Picks a random unused question from the current level.
+        function pickCard() {
             const level = currentLevel;
-
-            playSound('draw');
-            createSparkles(card);
-
-            card.classList.add('flipping');
-
-            setTimeout(() => {
-                card.className = `card level-${level}`;
-                currentCard = { level, question };
-                renderCard();
-
-                const statsNumber = document.getElementById('cardsDrawn');
-                statsNumber.textContent = cardsDrawn;
-                statsNumber.classList.add('pulse');
-                setTimeout(() => statsNumber.classList.remove('pulse'), 500);
-
-                setTimeout(() => card.classList.remove('flipping'), 100);
-            }, 300);
-
-            if (cardsDrawn === 10 || cardsDrawn === 25 || cardsDrawn === 50) {
-                setTimeout(() => createConfetti(), 400);
+            if (usedQuestions[level].length === questions[level].length) {
+                usedQuestions[level] = [];
             }
+
+            const available = questions[level].filter(
+                (q, index) => !usedQuestions[level].includes(index)
+            );
+            const question = available[Math.floor(Math.random() * available.length)];
+            usedQuestions[level].push(questions[level].indexOf(question));
+
+            return { level, question };
         }
 
-        window.onload = function() {
-            applyLanguage();
-            drawCard();
-        };
+        function showCard(card) {
+            currentCard = card;
+            cardsDrawn++;
+            document.getElementById('questionCard').className = `card level-${card.level}`;
+            document.getElementById('cardsDrawn').textContent = cardsDrawn;
+            renderCard();
+        }
+
+        const FLIP_HALF_MS = 300;
+        const FLIP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
+        const FACING = 'rotateY(0deg) scale(1)';
+        const EDGE_ON = 'rotateY(90deg) scale(1.06)';
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let cardTurning = false; // true from the tap until the new question is showing
+
+        // Turns the card edge-on, swaps its content while it can't be seen, turns it back.
+        function flipCard(onHidden) {
+            const card = document.getElementById('questionCard');
+            const timing = { duration: reducedMotion.matches ? 0 : FLIP_HALF_MS, easing: FLIP_EASING };
+
+            card.animate({ transform: [FACING, EDGE_ON] }, timing).onfinish = () => {
+                onHidden();
+                card.animate({ transform: [EDGE_ON, FACING] }, timing);
+            };
+        }
+
+        function drawCard() {
+            if (cardTurning) return;
+            cardTurning = true;
+
+            const nextCard = pickCard();
+
+            playSound('draw');
+            createSparkles(document.getElementById('questionCard'));
+
+            flipCard(() => {
+                cardTurning = false;
+                showCard(nextCard);
+                document.getElementById('cardsDrawn').classList.add('pulse');
+
+                if (cardsDrawn === 10 || cardsDrawn === 25 || cardsDrawn === 50) {
+                    createConfetti();
+                }
+            });
+        }
+
+        document.getElementById('cardsDrawn').addEventListener('animationend', event => {
+            event.target.classList.remove('pulse');
+        });
+
+        // Scripts are deferred, so the page is already parsed. Deal the first card
+        // before the first paint, without sound or effects.
+        applyLanguage();
+        showCard(pickCard());
